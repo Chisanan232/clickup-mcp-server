@@ -159,8 +159,8 @@ async def list_update(input: ListUpdateInput) -> ListResult | None:
             print(response.result.name)
     """
     client = ClickUpAPIClientFactory.get()
-    domain = ListMapper.from_update_input(input)
-    dto = ListMapper.to_update_dto(domain)
+    # Input -> DTO directly: only supplied fields are sent
+    dto = ListMapper.to_update_dto_from_input(input)
     async with client:
         resp = await client.list.update(input.list_id, dto)
     if not resp:

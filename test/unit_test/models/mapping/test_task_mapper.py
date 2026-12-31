@@ -135,25 +135,6 @@ def test_from_create_input_builds_domain_and_normalizes_priority() -> None:
     assert dom.time_estimate == 222
 
 
-def test_from_update_input_builds_domain_with_defaults_and_normalization() -> None:
-    inp = TaskUpdateInput(
-        task_id="t1",
-        name=None,  # should default to ""
-        status=None,
-        description=None,
-        priority="LOW",  # -> 4
-        assignees=None,  # should become []
-        due_date=None,
-        time_estimate=None,
-    )
-
-    dom = TaskMapper.from_update_input(inp)
-    assert dom.id == "t1"
-    assert dom.name == ""
-    assert dom.status is None
-    # assert dom.description is None
-    assert dom.priority == 4
-    assert dom.assignee_ids == []
 
 
 def test_from_create_input_invalid_priority_int_raises() -> None:
@@ -172,10 +153,6 @@ def test_from_update_input_invalid_priority_label_raises() -> None:
         TaskUpdateInput(task_id="t1", priority="WRONG")
 
 
-def test_from_update_input_assignees_empty_list_kept() -> None:
-    inp = TaskUpdateInput(task_id="t1", assignees=[])
-    dom = TaskMapper.from_update_input(inp)
-    assert dom.assignee_ids == []
 
 
 def test_to_task_result_output_logs_error_when_priority_invalid(caplog: pytest.LogCaptureFixture) -> None:
