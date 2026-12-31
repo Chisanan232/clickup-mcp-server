@@ -6,7 +6,7 @@ translating between transport DTOs (Data Transfer Objects) from the ClickUp API
 and the vendor-agnostic ClickUpList domain entity.
 
 The mapper follows a unidirectional flow:
-1. MCP Input → Domain Entity (from_create_input, from_update_input)
+1. MCP Input → Domain Entity (from_create_input; updates use to_update_dto_from_input)
 2. API Response DTO → Domain Entity (to_domain)
 3. Domain Entity → API Request DTO (to_create_dto, to_update_dto)
 4. Domain Entity → MCP Output (to_list_result_output, to_list_list_item_output)
@@ -140,50 +140,22 @@ class ListMapper:
         )
 
     @staticmethod
-    def from_update_input(input: "ListUpdateInput") -> ClickUpList:
+    def to_update_dto_from_input(input: "ListUpdateInput") -> ListUpdate:
         """
-        Map MCP ListUpdateInput to List domain entity.
+        Build the update request DTO from the MCP input without a domain round-trip.
 
-        Converts user-facing MCP update input to a domain entity with the
-        list ID and updated properties. Handles optional fields by providing
-        sensible defaults.
-
-        Args:
-            input: ListUpdateInput from MCP tool call containing:
-                - list_id: List ID to update (required)
-                - name: Updated list name (optional)
-                - content: Updated description (optional)
-                - status: Updated status (optional)
-                - priority: Updated priority (optional)
-                - assignee: Updated assignee (optional)
-                - due_date: Updated due date (optional)
-                - due_date_time: Whether due date includes time (optional)
-
-        Returns:
-            ClickUpList domain entity with list ID and updated fields
-
-        Usage Examples:
-            # Python - Map MCP update input to domain
-            from clickup_mcp.models.mapping.list_mapper import ListMapper
-
-            mcp_input = ListUpdateInput(
-                list_id="list_123",
-                name="Updated List Name",
-                priority=2
-            )
-            lst = ListMapper.from_update_input(mcp_input)
-            # lst.id == "list_123"
-            # lst.name == "Updated List Name"
+        Fields the caller did not supply stay ``None`` and are dropped from the
+        request body, so a partial update never overwrites data with placeholder
+        values.
         """
-        return ClickUpList(
-            id=input.list_id,
-            name=input.name or "",
+        return ListUpdate(
+            name=input.name,
             content=input.content,
-            status=input.status,
-            priority=input.priority,
-            assignee_id=input.assignee,
             due_date=input.due_date,
             due_date_time=input.due_date_time,
+            priority=input.priority,
+            assignee=input.assignee,
+            status=input.status,
         )
 
     @staticmethod

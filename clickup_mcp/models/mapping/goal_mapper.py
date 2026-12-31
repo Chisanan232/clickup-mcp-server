@@ -6,7 +6,7 @@ translating between transport DTOs (Data Transfer Objects) from the ClickUp API
 and the vendor-agnostic Goal domain entity.
 
 The mapper follows a unidirectional flow:
-1. MCP Input → Domain Entity (from_create_input, from_update_input)
+1. MCP Input → Domain Entity (from_create_input)
 2. API Response DTO → Domain Entity (to_domain)
 3. Domain Entity → API Request DTO (to_create_dto, to_update_dto)
 4. Domain Entity → MCP Output (to_goal_result_output, to_goal_list_item_output)
@@ -142,58 +142,21 @@ class GoalMapper:
         )
 
     @staticmethod
-    def from_update_input(input: "GoalUpdateInput") -> Goal:
+    def to_update_dto_from_input(input: "GoalUpdateInput") -> GoalUpdate:
         """
-        Map MCP GoalUpdateInput to Goal domain entity.
+        Build the update request DTO from the MCP input without a domain round-trip.
 
-        Converts user-facing MCP update input to a domain entity with the
-        goal ID and updated properties. Handles optional fields by providing
-        sensible defaults.
-
-        Args:
-            input: GoalUpdateInput from MCP tool call containing:
-                - goal_id: Goal ID to update (required)
-                - name: Updated goal name (optional)
-                - description: Updated description (optional)
-                - due_date: Updated due date in epoch ms (optional)
-                - key_results: Updated list of key result names (optional)
-                - owners: Updated list of user IDs (optional)
-                - status: Updated goal status (optional)
-
-        Returns:
-            Goal domain entity with:
-                - goal_id: From input.goal_id
-                - team_id: Placeholder "temp" (not needed for update)
-                - name: From input.name
-                - description: From input.description
-                - due_date: From input.due_date
-                - status: From input.status
-                - key_results: From input.key_results
-                - owners: From input.owners
-                - multiple_owners: False (default)
-
-        Usage Examples:
-            # Python - Map MCP update input to domain
-            from clickup_mcp.models.mapping.goal_mapper import GoalMapper
-
-            mcp_input = GoalUpdateInput(
-                goal_id="goal_123",
-                name="Updated Goal Name"
-            )
-            goal = GoalMapper.from_update_input(mcp_input)
-            # goal.goal_id == "goal_123"
-            # goal.name == "Updated Goal Name"
+        Fields the caller did not supply stay ``None`` and are dropped from the
+        request body, so a partial update never overwrites data with placeholder
+        values. Explicit falsy values (``False``, empty list) are preserved.
         """
-        return Goal(
-            id=input.goal_id,
-            team_id="temp",
-            name=input.name or "temp",
+        return GoalUpdate(
+            name=input.name,
             description=input.description,
             due_date=input.due_date,
-            status=input.status or "active",
-            key_results=input.key_results or [],
-            owners=input.owners or [],
-            multiple_owners=False,
+            key_results=input.key_results,
+            owners=input.owners,
+            status=input.status,
         )
 
     @staticmethod

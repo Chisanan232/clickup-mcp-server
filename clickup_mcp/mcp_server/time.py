@@ -210,8 +210,7 @@ async def time_entry_update(input: TimeEntryUpdateInput) -> TimeEntryResult | No
             print(response.result.duration)
     """
     client = ClickUpAPIClientFactory.get()
-    domain = TimeMapper.from_update_input(input)
-    dto = TimeMapper.to_update_dto(domain)
+    dto = TimeMapper.to_update_dto_from_input(input)
     async with client:
         resp = await client.time.update(input.team_id, input.time_entry_id, dto)
     if not resp:

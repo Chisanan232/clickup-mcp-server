@@ -6,7 +6,7 @@ translating between transport DTOs (Data Transfer Objects) from the ClickUp API
 and the vendor-agnostic TimeEntry domain entity.
 
 The mapper follows a unidirectional flow:
-1. MCP Input → Domain Entity (from_create_input, from_update_input)
+1. MCP Input → Domain Entity (from_create_input)
 2. API Response DTO → Domain Entity (to_domain)
 3. Domain Entity → API Request DTO (to_create_dto, to_update_dto)
 4. Domain Entity → MCP Output (to_time_entry_result_output, to_time_entry_list_item_output)
@@ -143,56 +143,19 @@ class TimeMapper:
         )
 
     @staticmethod
-    def from_update_input(input: "TimeEntryUpdateInput") -> TimeEntry:
+    def to_update_dto_from_input(input: "TimeEntryUpdateInput") -> TimeEntryUpdate:
         """
-        Map MCP TimeEntryUpdateInput to TimeEntry domain entity.
+        Build the update request DTO from the MCP input without a domain round-trip.
 
-        Converts user-facing MCP update input to a domain entity with the
-        time entry ID and updated properties. Handles optional fields by providing
-        sensible defaults.
-
-        Args:
-            input: TimeEntryUpdateInput from MCP tool call containing:
-                - time_entry_id: Time entry ID to update (required)
-                - description: Updated description (optional)
-                - start: Updated start time in epoch ms (optional)
-                - end: Updated end time in epoch ms (optional)
-                - duration: Updated duration in milliseconds (optional)
-
-        Returns:
-            TimeEntry domain entity with:
-                - entry_id: From input.time_entry_id
-                - task_id: Placeholder "temp" (not needed for update)
-                - user_id: Placeholder "temp" (not needed for update)
-                - team_id: Placeholder "temp" (not needed for update)
-                - description: From input.description
-                - start: From input.start
-                - end: From input.end
-                - duration: From input.duration
-                - billable: False (default)
-
-        Usage Examples:
-            # Python - Map MCP update input to domain
-            from clickup_mcp.models.mapping.time_mapper import TimeMapper
-
-            mcp_input = TimeEntryUpdateInput(
-                time_entry_id="entry_123",
-                duration=7200000
-            )
-            time_entry = TimeMapper.from_update_input(mcp_input)
-            # time_entry.entry_id == "entry_123"
-            # time_entry.duration == 7200000
+        Fields the caller did not supply stay ``None`` and are dropped from the
+        request body, so a partial update never overwrites data with placeholder
+        values. Explicit falsy values (``False``, empty list) are preserved.
         """
-        return TimeEntry(
-            id=input.time_entry_id,
-            task_id="temp",
-            user_id="temp",
-            team_id="temp",
+        return TimeEntryUpdate(
             description=input.description,
             start=input.start,
             end=input.end,
             duration=input.duration,
-            billable=False,
         )
 
     @staticmethod

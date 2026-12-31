@@ -6,7 +6,7 @@ translating between transport DTOs (Data Transfer Objects) from the ClickUp API
 and the vendor-agnostic ClickUpTask domain entity.
 
 The mapper follows a unidirectional flow:
-1. MCP Input → Domain Entity (from_create_input, from_update_input)
+1. MCP Input → Domain Entity (from_create_input; updates use to_update_dto_from_input)
 2. API Response DTO → Domain Entity (to_domain)
 3. Domain Entity → API Request DTO (to_create_dto, to_update_dto)
 4. Domain Entity → MCP Output (to_task_result_output, to_task_list_item_output)
@@ -165,58 +165,21 @@ class TaskMapper:
         )
 
     @staticmethod
-    def from_update_input(input: "TaskUpdateInput") -> ClickUpTask:
+    def to_update_dto_from_input(input: "TaskUpdateInput") -> TaskUpdate:
         """
-        Map MCP TaskUpdateInput to Task domain entity.
+        Build the update request DTO from the MCP input without a domain round-trip.
 
-        Converts user-facing MCP update input to a domain entity with the
-        task ID and updated properties. Handles optional fields by providing
-        sensible defaults.
-
-        Priority normalization is applied to convert from MCP priority format
-        to the domain's integer priority (1-4).
-
-        Args:
-            input: TaskUpdateInput from MCP tool call containing:
-                - task_id: Task ID to update (required)
-                - name: Updated task name (optional)
-                - status: Updated status (optional)
-                - priority: Updated priority in MCP format (optional, normalized)
-                - assignees: Updated list of user IDs (optional)
-                - due_date: Updated due date in epoch ms (optional)
-                - time_estimate: Updated time estimate in ms (optional)
-
-        Returns:
-            ClickUpTask domain entity with:
-                - id: From input.task_id
-                - name: From input or empty string
-                - status: From input
-                - priority: Normalized from input
-                - assignee_ids: From input or empty list
-                - due_date: From input
-                - time_estimate: From input
-
-        Usage Examples:
-            # Python - Map MCP update input to domain
-            from clickup_mcp.models.mapping.task_mapper import TaskMapper
-
-            mcp_input = TaskUpdateInput(
-                task_id="task_123",
-                name="Updated task name",
-                status="In Progress",
-                priority="urgent"
-            )
-            task = TaskMapper.from_update_input(mcp_input)
-            # task.id == "task_123"
-            # task.name == "Updated task name"
-            # task.priority == 1 (normalized from "urgent")
+        Fields the caller did not supply stay ``None`` and are dropped from the
+        request body, so a partial update never overwrites data with placeholder
+        values. An explicit empty ``assignees`` list is preserved. Priority labels
+        are normalized to the ClickUp integer.
         """
-        return ClickUpTask(
-            id=input.task_id,
-            name=input.name or "",
+        return TaskUpdate(
+            name=input.name,
+            description=input.description,
             status=input.status,
             priority=normalize_priority_input(input.priority),
-            assignee_ids=list(input.assignees) if input.assignees is not None else [],
+            assignees=input.assignees,
             due_date=input.due_date,
             time_estimate=input.time_estimate,
         )

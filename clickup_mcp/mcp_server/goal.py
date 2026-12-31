@@ -153,8 +153,7 @@ async def goal_update(input: GoalUpdateInput) -> GoalResult:
             print(response.result.name)
     """
     client = ClickUpAPIClientFactory.get()
-    domain = GoalMapper.from_update_input(input)
-    dto = GoalMapper.to_update_dto(domain)
+    dto = GoalMapper.to_update_dto_from_input(input)
     async with client:
         resp = await client.goal.update(input.goal_id, dto)
     if not resp:

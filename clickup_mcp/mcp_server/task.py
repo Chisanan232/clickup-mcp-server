@@ -235,8 +235,8 @@ async def task_update(input: TaskUpdateInput) -> TaskResult | None:
             print(response.result.status)
     """
     client = ClickUpAPIClientFactory.get()
-    domain = TaskMapper.from_update_input(input)
-    dto = TaskMapper.to_update_dto(domain)
+    # Input -> DTO directly: only supplied fields are sent
+    dto = TaskMapper.to_update_dto_from_input(input)
     async with client:
         resp = await client.task.update(input.task_id, dto)
     if not resp:
