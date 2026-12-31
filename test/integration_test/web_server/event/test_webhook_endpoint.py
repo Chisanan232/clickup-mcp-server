@@ -1,3 +1,5 @@
+import json
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -7,6 +9,8 @@ from clickup_mcp.web_server.event.models import (
     ClickUpWebhookEventType,
 )
 from clickup_mcp.web_server.event.webhook import router
+
+from .conftest import sign_body
 
 
 def test_webhook_endpoint_dispatches_handlers():
@@ -24,10 +28,11 @@ def test_webhook_endpoint_dispatches_handlers():
     reg.clear()
     reg.register(ClickUpWebhookEventType.TASK_STATUS_UPDATED, handler)
 
+    raw = json.dumps({"event": "taskStatusUpdated", "data": {"foo": "bar"}}).encode()
     resp = client.post(
         "/webhook/clickup",
-        json={"event": "taskStatusUpdated", "data": {"foo": "bar"}},
-        headers={"X-Request-Id": "req-1"},
+        content=raw,
+        headers={"X-Request-Id": "req-1", "X-Signature": sign_body(raw)},
     )
     assert resp.status_code == 200
     assert resp.json() == {"ok": True}
