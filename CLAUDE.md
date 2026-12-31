@@ -268,7 +268,8 @@ Key variables (see `.env.example` for full list):
 | Variable | Purpose |
 |----------|---------|
 | `CLICKUP_API_TOKEN` | ClickUp personal API token (required) |
-| `CLICKUP_WEBHOOK_SECRET` | Webhook signature verification secret |
+| `CLICKUP_WEBHOOK_SECRET` | Webhook signing secret; `X-Signature` (hex HMAC-SHA256 of the raw body) is verified, events refused (503) when unset |
+| `CLICKUP_WEBHOOK_ALLOW_INSECURE_DEV` | Development only: accept unsigned webhooks when no secret is set (logs a startup warning) |
 | `CORS_ORIGINS` | Allowed CORS origins (comma-separated) |
 | `EVENT_SINK_BACKEND` | `local` (default) or message queue backend |
 | `MQ_*` | Message queue configuration (when using MQ sink) |

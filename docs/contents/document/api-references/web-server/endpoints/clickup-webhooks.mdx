@@ -19,6 +19,18 @@ POST /webhook/clickup
 
 Receives ClickUp webhook payloads and returns a simple acknowledgement when accepted.
 
+## Authentication (signature verification)
+
+Every request must include an `X-Signature` header: the hex-encoded HMAC-SHA256 digest of the **raw request body**, keyed with the webhook secret returned by ClickUp when the webhook was created. Configure the secret with `CLICKUP_WEBHOOK_SECRET`.
+
+| Condition | Response |
+|-----------|----------|
+| Missing, wrong or non-matching signature (including a tampered body) | `401` — nothing is dispatched |
+| `CLICKUP_WEBHOOK_SECRET` not set | `503` — events are refused (fail closed) |
+| Valid signature | `200` `{"ok": true}` — dispatched once |
+
+For local development only, `CLICKUP_WEBHOOK_ALLOW_INSECURE_DEV=true` accepts unsigned requests when no secret is set; the server logs a warning at startup. Never enable it in production.
+
 ## Request
 
 ```json

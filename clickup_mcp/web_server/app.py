@@ -47,6 +47,7 @@ Configuration:
  ```
 """
 
+import logging
 from typing import Optional
 
 from fastapi import FastAPI
@@ -139,6 +140,15 @@ class WebServerFactory(BaseServerFactory[FastAPI]):
             allow_methods=settings.cors_allow_methods,
             allow_headers=settings.cors_allow_headers,
         )
+        if settings.clickup_webhook_allow_insecure_dev:
+            logging.getLogger(__name__).warning(
+                "CLICKUP_WEBHOOK_ALLOW_INSECURE_DEV is enabled: webhook signatures are NOT verified when no "
+                "secret is set. Never use this in production."
+            )
+        elif settings.clickup_webhook_secret is None:
+            logging.getLogger(__name__).warning(
+                "CLICKUP_WEBHOOK_SECRET is not set: POST /webhook/clickup will refuse all events."
+            )
         # Mount ClickUp webhook endpoint(s)
         _WEB_SERVER_INSTANCE.include_router(clickup_webhook_router)
         return _WEB_SERVER_INSTANCE

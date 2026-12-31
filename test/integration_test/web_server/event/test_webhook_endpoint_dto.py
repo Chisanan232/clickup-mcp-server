@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 
 from clickup_mcp.web_server.event.webhook import router as webhook_router
 
+from .conftest import sign_body
+
 FIXTURE_DIR = Path(__file__).parents[3] / "contract_test" / "web_server" / "event" / "fixtures" / "clickup_webhooks"
 
 
@@ -19,11 +21,11 @@ def test_clickup_webhook_endpoint_accepts_official_payload(fixture_path: Path) -
     app.include_router(webhook_router)
     client = TestClient(app)
 
-    body = fixture_path.read_text()
+    body = fixture_path.read_bytes()
     resp = client.post(
         "/webhook/clickup",
-        data=body,
-        headers={"Content-Type": "application/json", "X-Request-Id": "req-1"},
+        content=body,
+        headers={"Content-Type": "application/json", "X-Request-Id": "req-1", "X-Signature": sign_body(body)},
     )
 
     assert resp.status_code == 200
