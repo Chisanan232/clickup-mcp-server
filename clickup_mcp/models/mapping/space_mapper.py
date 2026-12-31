@@ -6,7 +6,7 @@ translating between transport DTOs (Data Transfer Objects) from the ClickUp API
 and the vendor-agnostic ClickUpSpace domain entity.
 
 The mapper follows a unidirectional flow:
-1. MCP Input → Domain Entity (from_create_input, from_update_input)
+1. MCP Input → Domain Entity (from_create_input)
 2. API Response DTO → Domain Entity (to_domain)
 3. Domain Entity → API Request DTO (to_create_dto, to_update_dto)
 4. Domain Entity → MCP Output (to_space_result_output, to_space_list_item_output)
@@ -125,48 +125,18 @@ class SpaceMapper:
         return ClickUpSpace(id="temp", name=input.name, multiple_assignees=input.multiple_assignees or False)
 
     @staticmethod
-    def from_update_input(input: "SpaceUpdateInput") -> ClickUpSpace:
+    def to_update_dto_from_input(input: "SpaceUpdateInput") -> SpaceUpdate:
         """
-        Map MCP SpaceUpdateInput to Space domain entity.
+        Build the update request DTO from the MCP input without a domain round-trip.
 
-        Converts user-facing MCP update input to a domain entity with the
-        space ID and updated properties. Handles optional fields by providing
-        sensible defaults.
-
-        Args:
-            input: SpaceUpdateInput from MCP tool call containing:
-                - space_id: Space ID to update (required)
-                - name: Updated space name (optional)
-                - private: Whether space is private (optional)
-                - multiple_assignees: Whether to allow multiple assignees (optional)
-
-        Returns:
-            ClickUpSpace domain entity with:
-                - id: From input.space_id
-                - name: From input or empty string
-                - private: From input or False
-                - multiple_assignees: From input or False
-                - Other fields: Default values
-
-        Usage Examples:
-            # Python - Map MCP update input to domain
-            from clickup_mcp.models.mapping.space_mapper import SpaceMapper
-
-            mcp_input = SpaceUpdateInput(
-                space_id="456",
-                name="Updated Engineering",
-                private=True
-            )
-            space = SpaceMapper.from_update_input(mcp_input)
-            # space.id == "456"
-            # space.name == "Updated Engineering"
-            # space.private == True
+        Fields the caller did not supply stay ``None`` and are dropped from the
+        request body, so a partial update never overwrites data with placeholder
+        values. Explicit falsy values (``False``, empty list) are preserved.
         """
-        return ClickUpSpace(
-            id=input.space_id,
-            name=input.name or "",
-            private=bool(input.private) if input.private is not None else False,
-            multiple_assignees=bool(input.multiple_assignees) if input.multiple_assignees is not None else False,
+        return SpaceUpdate(
+            name=input.name,
+            private=input.private,
+            multiple_assignees=input.multiple_assignees,
         )
 
     @staticmethod

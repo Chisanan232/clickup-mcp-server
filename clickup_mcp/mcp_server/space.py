@@ -247,9 +247,8 @@ async def space_update(input: SpaceUpdateInput) -> SpaceResult | None:
             print(response.result.name)
     """
     client = ClickUpAPIClientFactory.get()
-    # Input -> Domain -> DTO (via mapper)
-    domain = SpaceMapper.from_update_input(input)
-    dto = SpaceMapper.to_update_dto(domain)
+    # Input -> DTO directly: only supplied fields are sent
+    dto = SpaceMapper.to_update_dto_from_input(input)
     async with client:
         resp = await client.space.update(input.space_id, dto)
     if not resp:

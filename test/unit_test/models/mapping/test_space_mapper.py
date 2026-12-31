@@ -85,12 +85,3 @@ def test_from_create_input_builds_domain_defaults_multia() -> None:
     dom = SpaceMapper.from_create_input(inp)
     assert dom.name == "S"
     assert dom.multiple_assignees is True
-
-
-def test_from_update_input_builds_domain_and_defaults() -> None:
-    inp = SpaceUpdateInput(space_id="s1", name=None, private=None, multiple_assignees=None)
-    dom = SpaceMapper.from_update_input(inp)
-    assert dom.id == "s1"
-    assert dom.name == ""
-    assert dom.private is False
-    assert dom.multiple_assignees is False
