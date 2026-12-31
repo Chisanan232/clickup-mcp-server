@@ -16,10 +16,14 @@ import pytest
 
 from clickup_mcp.client import ClickUpAPIClient
 from clickup_mcp.mcp_server.goal import goal_update
+from clickup_mcp.mcp_server.list import list_update
 from clickup_mcp.mcp_server.models.inputs.goal import GoalUpdateInput
+from clickup_mcp.mcp_server.models.inputs.list_ import ListUpdateInput
 from clickup_mcp.mcp_server.models.inputs.space import SpaceUpdateInput
+from clickup_mcp.mcp_server.models.inputs.task import TaskUpdateInput
 from clickup_mcp.mcp_server.models.inputs.time import TimeEntryUpdateInput
 from clickup_mcp.mcp_server.space import space_update
+from clickup_mcp.mcp_server.task import task_update
 from clickup_mcp.mcp_server.time import time_entry_update
 
 FAKE_TOKEN = "pk_fake_dummy_token"
@@ -51,6 +55,8 @@ def _only_put_body(captured: list[httpx.Request], path: str) -> dict[str, Any]:
 
 SPACE_RESP = {"id": "s1", "name": "N", "private": True}
 GOAL_RESP = {"goal": {"id": "g1", "team_id": "t1", "name": "G"}}
+TASK_RESP = {"id": "t1", "name": "N"}
+LIST_RESP = {"id": "l1", "name": "N"}
 TIME_RESP = {"data": {"id": "e1", "task_id": "t", "user_id": 1, "team_id": "t1", "duration": 1}}
 
 
@@ -100,3 +106,38 @@ async def test_time_entry_update_does_not_force_billable_false() -> None:
     with patch("clickup_mcp.mcp_server.time.ClickUpAPIClientFactory.get", return_value=client):
         await time_entry_update(TimeEntryUpdateInput(team_id="t1", time_entry_id="e1", duration=7200000))
     assert _only_put_body(captured, "/time_entries/e1") == {"duration": 7200000}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({"status": "in progress"}, {"status": "in progress"}),
+        ({"description": "body"}, {"description": "body"}),
+        ({"priority": "LOW"}, {"priority": 4}),
+        ({"assignees": []}, {"assignees": []}),
+        ({"name": "Renamed", "time_estimate": 5}, {"name": "Renamed", "time_estimate": 5}),
+    ],
+)
+async def test_task_update_sends_only_supplied_fields(kwargs: dict[str, Any], expected: dict[str, Any]) -> None:
+    client, captured = _client_capturing(TASK_RESP)
+    with patch("clickup_mcp.mcp_server.task.ClickUpAPIClientFactory.get", return_value=client):
+        await task_update(TaskUpdateInput(task_id="t1", **kwargs))
+    assert _only_put_body(captured, "/task/t1") == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({"content": "d"}, {"content": "d"}),
+        ({"status": "open"}, {"status": "open"}),
+        ({"priority": 3, "assignee": 88}, {"priority": 3, "assignee": 88}),
+        ({"name": "Real"}, {"name": "Real"}),
+    ],
+)
+async def test_list_update_sends_only_supplied_fields(kwargs: dict[str, Any], expected: dict[str, Any]) -> None:
+    client, captured = _client_capturing(LIST_RESP)
+    with patch("clickup_mcp.mcp_server.list.ClickUpAPIClientFactory.get", return_value=client):
+        await list_update(ListUpdateInput(list_id="l1", **kwargs))
+    assert _only_put_body(captured, "/list/l1") == expected
