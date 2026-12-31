@@ -34,6 +34,16 @@ class Settings(BaseSettings):
         default="", description="Comma-separated list of Python module paths to import for webhook handling"
     )
 
+    # Webhook signature verification (ClickUp sends HMAC-SHA256 of the raw body in `X-Signature`)
+    clickup_webhook_secret: Optional[SecretStr] = Field(
+        default=None,
+        description="ClickUp webhook secret used to verify the X-Signature header; webhook requests are refused when unset",
+    )
+    clickup_webhook_allow_insecure_dev: bool = Field(
+        default=False,
+        description="DEVELOPMENT ONLY: accept webhook requests without signature verification when no secret is set",
+    )
+
     # CORS Configuration
     cors_allow_origins: list[str] = Field(
         default=["*"], description="List of origins that are allowed to make cross-origin requests"
