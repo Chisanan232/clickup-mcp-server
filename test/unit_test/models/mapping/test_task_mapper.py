@@ -135,8 +135,6 @@ def test_from_create_input_builds_domain_and_normalizes_priority() -> None:
     assert dom.time_estimate == 222
 
 
-
-
 def test_from_create_input_invalid_priority_int_raises() -> None:
     inp = TaskCreateInput(list_id="L1", name="Ship", priority=5)
     with pytest.raises(ValueError):
@@ -151,8 +149,6 @@ def test_from_create_input_invalid_priority_label_raises() -> None:
 def test_from_update_input_invalid_priority_label_raises() -> None:
     with pytest.raises(ValidationError):
         TaskUpdateInput(task_id="t1", priority="WRONG")
-
-
 
 
 def test_to_task_result_output_logs_error_when_priority_invalid(caplog: pytest.LogCaptureFixture) -> None:

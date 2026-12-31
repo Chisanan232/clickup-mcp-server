@@ -1,6 +1,6 @@
 """Unit tests for ListMapper DTO ↔ Domain conversions."""
 
-from clickup_mcp.mcp_server.models.inputs.list_ import ListCreateInput, ListUpdateInput
+from clickup_mcp.mcp_server.models.inputs.list_ import ListCreateInput
 from clickup_mcp.models.domain.list import ClickUpList, ListStatus
 from clickup_mcp.models.dto.list import ListResp
 
@@ -165,5 +165,3 @@ def test_from_create_input_builds_domain_and_copies_fields() -> None:
     assert dom.assignee_id == 77
     assert dom.due_date == 100
     assert dom.due_date_time is True
-
-
