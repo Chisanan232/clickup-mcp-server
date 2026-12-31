@@ -2,7 +2,6 @@
 
 from clickup_mcp.mcp_server.models.inputs.space import (
     SpaceCreateInput,
-    SpaceUpdateInput,
 )
 from clickup_mcp.models.domain.space import ClickUpSpace
 from clickup_mcp.models.dto.space import DueDatesFeature, SpaceFeatures, SpaceResp
